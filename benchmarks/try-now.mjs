@@ -236,6 +236,7 @@ function runOllamaDiffReview(model, diffText, ollamaUrl = 'http://127.0.0.1:1143
     model,
     stream: false,
     format: 'json',
+    keep_alive: '10m',
     messages: [{ role: 'user', content: prompt }],
   });
 
@@ -243,8 +244,8 @@ function runOllamaDiffReview(model, diffText, ollamaUrl = 'http://127.0.0.1:1143
   // eslint-disable-next-line sonarjs/no-os-command-from-path
   const res = spawnSync(
     'curl',
-    ['-sf', '--max-time', '25', '-H', 'Content-Type: application/json', '-d', payload, `${ollamaUrl}/api/chat`],
-    { encoding: 'utf8', timeout: 26000 }
+    ['-sf', '--max-time', '60', '-H', 'Content-Type: application/json', '-d', payload, `${ollamaUrl}/api/chat`],
+    { encoding: 'utf8', timeout: 62000 }
   );
   const elapsedSec = ((Date.now() - t0) / 1000).toFixed(2);
   if (res.status !== 0 || !res.stdout) return { elapsedSec, findings: null };
@@ -452,6 +453,42 @@ function main() {
     console.log('\n   Flagged Observations:');
     for (const item of allFindings.slice(0, 5)) {
       console.log(`   • [${item.severity}] ${item.location} — ${item.reason}`);
+    }
+  }
+
+  // 4. 0-Token Dual-Env Drift Check (Staging / Production Env Impact)
+  const driftGroups = [
+    {
+      label: 'DB Schema / Migrations',
+      action: 'Run `prisma migrate deploy` (staging & prod)',
+      files: changedFiles.filter((f) => /(?:prisma\/(?:schema\.prisma|migrations\/)|supabase\/migrations\/|\.sql$)/.test(f)),
+    },
+    {
+      label: 'Env Vars / Secrets',
+      action: 'Sync new keys to staging & prod `.env` / secrets',
+      files: changedFiles.filter((f) => /(?:^|\/)(?:\.env\.example|env\.(?:mjs|ts|js))$/.test(f)),
+    },
+    {
+      label: 'CI / Deploy / Infra Config',
+      action: 'Verify deploy pipeline, container/PM2, or edge config',
+      files: changedFiles.filter((f) =>
+        /(?:^\.github\/workflows\/|^scripts\/deploy|Dockerfile|docker-compose|next\.config\.|wrangler\.|vercel\.json|ecosystem\.config\.)/.test(f)
+      ),
+    },
+    {
+      label: 'Webhooks / Cron / Queues',
+      action: 'Verify external webhook URLs, schedules, or Inngest sync',
+      files: changedFiles.filter((f) => /(?:\/api\/(?:webhooks|cron)\/|\/inngest\/)/.test(f)),
+    },
+  ].filter((g) => g.files.length > 0);
+
+  console.log('\n🌍 3. Staging / Production Env Impact (0-Token Dual-Env Drift Check)');
+  if (driftGroups.length === 0) {
+    console.log('   ✅ None — code-only deploy (no DB migrations, env vars, or infra changes detected).');
+  } else {
+    for (const g of driftGroups) {
+      console.log(`   ⚠️  ${g.label}: ${g.action}`);
+      console.log(`       Files: ${g.files.slice(0, 5).join(', ')}${g.files.length > 5 ? ` (+${g.files.length - 5} more)` : ''}`);
     }
   }
 

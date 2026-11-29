@@ -5,6 +5,18 @@ The canonical version is stored in [`.agents/plugins/zeroburn/plugin.json`](.age
 
 ---
 
+## [2.12.1] - 2026-11-29
+
+### Fixed
+- **Local Ollama Cold-Start Warmup Timeout (`.agents/scripts/live-audit.mjs`, `benchmarks/try-now.mjs`):**
+  - Increased the local Ollama diff-audit `curl` timeout from `25s` to `60s` and added `keep_alive: "10m"` so cold 14B models finish loading into VRAM without timing out and remain warm for subsequent runs.
+
+### Added
+- **0-Token Staging / Production Dual-Env Drift Check (`.agents/scripts/live-audit.mjs`, `benchmarks/try-now.mjs`, `.agents/base/ORCHESTRATION.md`):**
+  - Automatically inspects changed files for DB schema/migrations, `.env.example` variables, CI/deploy/infra configs, and webhook/cron/queue changes and prints a dedicated `Staging / Production Env Impact` summary on every audit (including Single-Chat Mode).
+
+---
+
 ## [2.12.0] - 2026-11-28
 
 ### Added
