@@ -30,6 +30,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 11. **Stage 4 Audit Cap & Severity Blocking Policy:**
     - **Hard Cap of 2 Audit Rounds:** Stage 4 (`Audit`) is capped at a **MAXIMUM of 2 rounds**. Round 1 evaluates the full diff; Round 2 evaluates **ONLY the remediation delta** against `previous_ref` (never the full diff). If `Critical`/`High` issues persist after Round 2, escalate to human decision instead of looping.
     - **Severity Blocking Policy:** Only `Critical` and `High` security or data-integrity vulnerabilities can block PR progress (`FAIL`). Actionable, cloud-auditor-vetted `Medium` and `Low` out-of-scope debt MUST be logged to `.agents/incidental_observations.json` and drained via threshold (`>= 5`) or Track L Epic-closure batch triage without blocking PR closure.
+12. **Mandatory `## Staging / Production Env Impact` Final Report:** EVERY ticket/feature implementation final response (including Track S/M single-chat runs — never omitted) MUST include a `## Staging / Production Env Impact` section before concluding. Before writing the final reply, run `node .agents/scripts/live-audit.mjs` and `pnpm run drift-report`, then explicitly report:
+    - **DB migrations:** `prisma/schema.prisma` changes, or `None`
+    - **Env vars / secrets:** both new `.env.example` keys AND any existing env vars / R2 / OAuth / webhook configs that the new code path now requires at runtime
+    - **Infra / external service / CORS / cron / queue changes:** explicit steps, or `None — code-only deploy`
+    - **Programmatic vs. manual execution:** for every required DB, env, or infra change, state whether it can be done programmatically (with exact CLI/API/migration commands); if not, provide clear step-by-step manual instructions to achieve it
+    - **Exact Staging vs Production verification / smoke-test commands**
+    - **Hard Rule:** If no staging/prod changes are needed, explicitly state `None — code-only deploy` rather than omitting the section.
 
 ## Subagent Registry & Model Routing
 

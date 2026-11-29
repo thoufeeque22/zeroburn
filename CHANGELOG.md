@@ -5,6 +5,16 @@ The canonical version is stored in [`.agents/plugins/zeroburn/plugin.json`](.age
 
 ---
 
+## [2.12.2] - 2026-11-29
+
+### Added
+- **Mandatory `## Staging / Production Env Impact` Final Report (`.agents/AGENTS.md`, `.agents/base/ORCHESTRATION.md`):**
+  - Every ticket/feature implementation final response (including Track S/M single-chat runs) MUST run `node .agents/scripts/live-audit.mjs` and `pnpm run drift-report` and include a `## Staging / Production Env Impact` section before concluding.
+  - Explicitly reports DB migrations (`prisma/schema.prisma` or `None`), env vars/secrets (new `.env.example` keys AND existing runtime env/R2/OAuth/webhook configs), infra/external service/CORS/cron/queue changes (or `None — code-only deploy`), programmatic vs. manual execution instructions, and exact Staging vs Production verification/smoke-test commands.
+  - Enforces a hard rule to explicitly state `None — code-only deploy` rather than omitting the section when no staging/prod changes are needed.
+
+---
+
 ## [2.12.1] - 2026-11-29
 
 ### Fixed
