@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { checkLargeUnboundedRead, rewriteNoisyCommand } from './command-rewrite.mjs';
 
 function respond(payload) {
@@ -115,7 +116,30 @@ function isDirectPushToMain(cmd) {
   return false;
 }
 
-function checkCommand(args) {
+function checkUiUxPrGate(cmd, cwd) {
+  if (!/\bgh\s+pr\s+create\b/.test(cmd)) return null;
+  if (/\[SKIP_UX_CHECK\]/i.test(cmd)) return null;
+  try {
+    const out = execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const uiFiles = out
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((f) => /^(?:src\/components\/|src\/app\/.*\/(?:page|layout)\.tsx$|src\/theme\/)/.test(f) || /\.css$/.test(f));
+    if (uiFiles.length === 0) return null;
+    if (/\b(?:playwright|browser\s+ux|visual_testing_evidence|ux\s+check|ux\s+verified)\b/i.test(cmd)) {
+      return null;
+    }
+    return `Blocked by UI-UX Gate: diff modifies UI/layout files (${uiFiles.slice(0, 3).join(', ')}). Run a live browser UX check (Playwright or browser subagent at desktop + mobile) and document it in the PR body before gh pr create.`;
+  } catch {
+    return null;
+  }
+}
+
+function checkCommand(args, cwd) {
   const cmd = typeof args.CommandLine === 'string' ? args.CommandLine : '';
   if (/(?:^|[;&|]\s*)npm\s+(?:install|i|ci)\b/.test(cmd)) {
     return 'Blocked: use pnpm install instead of npm.';
@@ -129,7 +153,7 @@ function checkCommand(args) {
   if (/(?:^|[;&|]\s*)(?:find\s+(?:\.|src)\b(?![^\n]*-maxdepth\s+[12]\b)(?![^\n]*-name\b)|ls\s+-[a-zA-Z]*R[a-zA-Z]*\b)/.test(cmd)) {
     return 'Blocked by Context-Guard: bare repo tree dumps (`find src` / `ls -R`) waste ~15k tokens. Use codebase-memory-mcp (`search_graph`), REPO_MAP_DIGEST, or a narrow `-maxdepth 2 -name` query instead.';
   }
-  return null;
+  return checkUiUxPrGate(cmd, cwd);
 }
 
 function main() {
@@ -148,7 +172,7 @@ function main() {
       const reason = checkLargeUnboundedRead(args, cwd);
       if (reason) deny(reason);
     } else if (name === 'run_command') {
-      const reason = checkCommand(args);
+      const reason = checkCommand(args, cwd);
       if (reason) deny(reason);
       const rewritten = rewriteNoisyCommand(args.CommandLine, cwd);
       if (rewritten) allow({ overwrite: { CommandLine: rewritten } });
