@@ -5,6 +5,15 @@ The canonical version is stored in [`.agents/plugins/zeroburn/plugin.json`](.age
 
 ---
 
+## [2.13.0] - 2026-12-03
+
+### Added
+- **Mandatory Live Browser UI-UX Gate (`.agents/base/ORCHESTRATION.md`, `.agents/hooks/pre-tool-guard.mjs`):**
+  - Updated Rule 9 (`UI-Diff Gate`) to require a live browser UX check (Playwright or `browser` subagent at desktop + mobile viewports, verifying zero overlap/occlusion/overflow) before `gh pr create` whenever frontend UI/layout/CSS files are modified (`jsdom` unit tests do not count as layout verification).
+  - Added `checkUiUxPrGate()` to `pre-tool-guard.mjs` to block `gh pr create` when `git diff --name-only origin/main...HEAD` modifies UI/layout/CSS files without documented browser/Playwright/UX verification in the PR body.
+
+---
+
 ## [2.12.2] - 2026-11-29
 
 ### Added
