@@ -5,6 +5,17 @@ The canonical version is stored in [`.agents/plugins/zeroburn/plugin.json`](.age
 
 ---
 
+## [2.14.0] - 2026-12-04
+
+### Added
+- **Upgrade-Safe `.agents/rules/` & Custom `"preserve"` Paths (`.agents/scripts/init.mjs`):**
+  - Updated `node .agents/scripts/init.mjs --upgrade` (`createUpgradeFilter` / `applyUpgradeOverlay`) to always preserve `.agents/rules/` (all files and subdirectories) alongside `.agents/project.config.json`.
+  - Added support for an optional `"preserve": [...]` array of relative file or directory paths in `.agents/project.config.json` (`savedUserCfg?.preserve`), skipping matching paths during `--upgrade`.
+  - Documented the 3-tier rule convention (`~/.gemini/GEMINI.md`, `.agents/AGENTS.md`, `.agents/rules/*.md`) in `README.md` and `docs/TIPS_AND_TRICKS.md`.
+  - Added regression tests in `benchmarks/test-init-upgrade.mjs`.
+
+---
+
 ## [2.13.0] - 2026-12-03
 
 ### Added

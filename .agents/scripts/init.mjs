@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 
 const CODER_PATTERNS = [
@@ -182,6 +183,55 @@ function ensureOllamaAndResolveModels(ollamaUrl, shouldPull, hw) {
   };
 }
 
+/**
+ * Normalize user-configured `preserve` entries into POSIX paths relative to `.agents/`.
+ * Accepts paths relative to `.agents/` (e.g. `base/CORE.md`) or repo root (e.g. `.agents/base/CORE.md`).
+ */
+export function normalizePreserveEntries(preserveList) {
+  if (!Array.isArray(preserveList)) return [];
+  const entries = [];
+  for (const raw of preserveList) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+    if (!trimmed || trimmed === '.' || trimmed === '.agents') continue;
+    const relFromAgents = trimmed.startsWith('.agents/') ? trimmed.slice('.agents/'.length) : trimmed;
+    if (relFromAgents) entries.push(relFromAgents);
+  }
+  return entries;
+}
+
+/**
+ * Build an `fs.cpSync` filter for `--upgrade` that preserves:
+ * 1. `.agents/project.config.json` (when an existing config was loaded)
+ * 2. `.agents/rules/` (all files and subdirectories — repo-specific rules)
+ * 3. Any relative file or directory paths listed in `savedUserCfg?.preserve`
+ */
+export function createUpgradeFilter(agentsSrc, savedUserCfg) {
+  const preserveEntries = normalizePreserveEntries(savedUserCfg?.preserve);
+  return (src) => {
+    const rel = path.relative(agentsSrc, src).split(path.sep).join('/');
+    if (!rel) return true;
+    if (savedUserCfg && rel === 'project.config.json') return false;
+    if (rel === 'rules' || rel.startsWith('rules/')) return false;
+    for (const entry of preserveEntries) {
+      if (rel === entry || rel.startsWith(`${entry}/`)) return false;
+    }
+    return true;
+  };
+}
+
+/**
+ * Overlay upstream `.agents/` into `agentsDest` while preserving user config,
+ * `.agents/rules/`, and any custom `preserve` entries.
+ */
+export function applyUpgradeOverlay(agentsSrc, agentsDest, savedUserCfg) {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  fs.cpSync(agentsSrc, agentsDest, {
+    recursive: true,
+    filter: createUpgradeFilter(agentsSrc, savedUserCfg),
+  });
+}
+
 function main() {
   const cwd = process.cwd();
   const args = new Set(process.argv.slice(2));
@@ -227,12 +277,7 @@ function main() {
       const agentsDest = path.join(cwd, '.agents');
       // eslint-disable-next-line security/detect-non-literal-fs-filename
       if (fs.existsSync(agentsSrc)) {
-        const srcCfgPath = path.join(agentsSrc, 'project.config.json');
-        // eslint-disable-next-line security/detect-non-literal-fs-filename
-        fs.cpSync(agentsSrc, agentsDest, {
-          recursive: true,
-          filter: (src) => !(savedUserCfg && path.resolve(src) === path.resolve(srcCfgPath)),
-        });
+        applyUpgradeOverlay(agentsSrc, agentsDest, savedUserCfg);
         pluginVersion = loadPluginVersion(cwd);
         process.stdout.write(`[zeroburn upgrade] Updated .agents/ to ${latestTag} successfully.\n`);
       }
@@ -312,4 +357,8 @@ function main() {
   );
 }
 
-main();
+const isEntrypoint =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) {
+  main();
+}
