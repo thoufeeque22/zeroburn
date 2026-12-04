@@ -492,6 +492,18 @@ function main() {
     }
   }
 
+  // 5. UI-Diff UX Gate (Mandatory Playwright / browser check when UI/CSS files are modified)
+  const uiFiles = changedFiles.filter((f) =>
+    /(?:^|\/)(?:src\/components\/|src\/theme\/|src\/app\/.*(?:page|layout)\.[jt]sx?$)|\.(?:css|scss)$/.test(f)
+  );
+  console.log('\n🎨 4. UI-Diff UX Gate');
+  if (uiFiles.length === 0) {
+    console.log('   ✅ No frontend UI/CSS files modified (Playwright/dev server skip permitted).');
+  } else {
+    console.log(`   ⚠️  UI-DIFF GATE: ${uiFiles.length} frontend UI/CSS file(s) modified — live Playwright or browser UX/A11y check MANDATORY before completion.`);
+    console.log(`       Files: ${uiFiles.slice(0, 5).join(', ')}${uiFiles.length > 5 ? ` (+${uiFiles.length - 5} more)` : ''}`);
+  }
+
   console.log('\n⭐ Install ZeroBurn in this repo (1 command):');
   console.log('   git clone https://github.com/thoufeeque22/zeroburn /tmp/zb && cp -R /tmp/zb/.agents . && node .agents/scripts/init.mjs --pull');
   console.log('🔗 Star on GitHub: https://github.com/thoufeeque22/zeroburn\n');
