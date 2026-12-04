@@ -168,4 +168,9 @@ ZeroBurn provides automated upstream update detection and a 1-command upgrade wo
      ```bash
      node .agents/scripts/init.mjs --upgrade
      ```
-   - This downloads the latest release tag from GitHub, updates the orchestration engine, rules, and subagents in `.agents/`, and migrates `.agents/project.config.json` while preserving all custom project names, paths, and local model configs.
+   - This downloads the latest release tag from GitHub, updates the orchestration engine, `.agents/AGENTS.md`, and subagents in `.agents/`, and migrates `.agents/project.config.json` while preserving all custom project names, paths, local model configs, repo-specific rules under `.agents/rules/`, and any custom paths listed in `"preserve"` inside `.agents/project.config.json`.
+
+3. **3-Tier Rule Convention:**
+   - `~/.gemini/GEMINI.md` — Personal / machine-wide rules.
+   - `.agents/AGENTS.md` — ZeroBurn core orchestration (kept up to date on `--upgrade`).
+   - `.agents/rules/*.md` — Repo-specific rules (auto-loaded by Antigravity, never overwritten on `--upgrade`).

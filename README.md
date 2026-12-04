@@ -34,7 +34,17 @@ start orchestration workflow on #1043
 implement tier-based upload quota limits in src/lib/billing
 ```
 
-> **Note:** Upgrades preserve your existing project settings (`projectName`, `stackSummary`, `graphProjectId`, and local models) inside `.agents/project.config.json` while updating the engine, rules, and subagents. When a new release is available, your agent's session banner will automatically alert you.
+> **Note:** Upgrades preserve your existing project settings (`projectName`, `stackSummary`, `graphProjectId`, and local models) inside `.agents/project.config.json`, all repo-specific rules in `.agents/rules/`, and any custom paths listed in `preserve` inside `.agents/project.config.json`, while updating the engine, core orchestration, and subagents. When a new release is available, your agent's session banner will automatically alert you.
+
+### 3-Tier Rule Convention (Upgrade-Safe Customization)
+
+| Tier | Path | Scope & Upgrade Behavior |
+| :--- | :--- | :--- |
+| **Personal / Machine** | `~/.gemini/GEMINI.md` | Machine-wide personal preferences (never touched by ZeroBurn). |
+| **Core Orchestration** | `.agents/AGENTS.md` | ZeroBurn core policies & Subagent Registry (kept up to date on `--upgrade`). |
+| **Repo-Specific Rules** | `.agents/rules/*.md` | Project-specific rules auto-loaded by Antigravity (never overwritten on `--upgrade`). |
+
+To preserve any additional custom files or directories during `node .agents/scripts/init.mjs --upgrade`, add a `"preserve"` array to `.agents/project.config.json` (e.g. `"preserve": [".agents/base/UI_UX.md", "plugins/custom/"]`).
 
 > *Tooling & context overhead preview from `benchmarks/try-now.mjs` (for full end-to-end ticket A/B results including IDE system prompt and code-editing tokens, see the End-to-End A/B Benchmark table below):*
 
@@ -196,7 +206,7 @@ benchmarks/
 │   ├── pre-tool-guard.mjs          # Secret guard, Swarm file-lease guard, auto-rewrite & large-read guard
 │   └── command-rewrite.mjs         # Pure PreToolUse command-rewriting & large-read Context-Guard helpers
 ├── scripts/
-│   ├── init.mjs                    # 1-command auto-detector & version upgrader (--pull, --pin, --version)
+│   ├── init.mjs                    # 1-command auto-detector & version upgrader (--upgrade, --pull, --pin, --version)
 │   ├── live-audit.mjs              # Real-time 0-cloud-token diff auditor & context calculator
 │   ├── graph_prefetch.py           # Live-verified codebase-memory-mcp graph pre-fetcher
 │   ├── ollama_gate.py              # Local Ollama auto-start, model resolution & fail-closed gate
