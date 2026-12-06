@@ -5,6 +5,15 @@ The canonical version is stored in [`.agents/plugins/zeroburn/plugin.json`](.age
 
 ---
 
+## [2.14.2] - 2026-12-06
+
+### Added
+- **Ticket Completion & Commit Readiness Gate (`.agents/AGENTS.md`, `.agents/base/ORCHESTRATION.md`):**
+  - Added an explicit rule in `AGENTS.md` (Rule 4) and `ORCHESTRATION.md` (Section 6, Check 0) preventing agents from jumping to commit/PR offers right after coding when a ticket still has uncompleted local, manual, or external prerequisites (e.g., CLI installs, third-party setup, manual verification).
+  - Agents must present `## Next Steps to Complete Ticket` first and hold commit/PR prompts until all ticket-required steps are complete (or the user explicitly asks to commit as-is).
+
+---
+
 ## [2.14.0] - 2026-12-04
 
 ### Added

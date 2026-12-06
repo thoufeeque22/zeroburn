@@ -121,7 +121,10 @@ Follow `Issue -> Branch/Worktree -> Triage -> Artifact`:
 
 ## 6. Pre-PR Closure & Dual-Environment Operations Gate
 
-Before requesting commit/push permission or running `gh pr create`, complete ALL four checks:
+Before requesting commit/push permission or running `gh pr create`, confirm all ticket-required manual/external prerequisites are complete and pass ALL checks below:
+0. **Ticket Completion & Remaining Next Steps:**
+   - Verify whether the ticket still has uncompleted local, manual, or external steps (e.g., CLI/tool installation, third-party dashboard/secret provisioning, manual verification, or environment cutovers) before treating the ticket as ready to commit.
+   - If any ticket-scoped steps remain, **do not** prompt to commit or open a PR yet — output `## Next Steps to Complete Ticket` with exact commands/instructions so the user can complete and verify them first (unless the user explicitly asks to commit the code as-is).
 1. **Upstream Rebase & In-Flight PR Scan:**
    - `git fetch origin main && git rev-list --count HEAD..origin/main`. If `> 0`, rebase on `origin/main` and re-run `pnpm pr-check` + E2E.
    - Run `gh pr list --state open`; inspect `gh pr diff <num>` on any PR touching shared files (`src/lib/billing/*`, `prisma/schema.prisma`) to prevent collisions.
