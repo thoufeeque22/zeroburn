@@ -37,6 +37,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
     - **Infra / external service / CORS / cron / queue changes:** explicit steps, or `None — code-only deploy`
     - **Programmatic vs. manual execution:** for every required DB, env, or infra change, state whether it can be done programmatically (with exact CLI/API/migration commands); if not, provide clear step-by-step manual instructions to achieve it
     - **Exact Staging vs Production verification / smoke-test commands**
+    - **Persist to `docs/ops/DEPLOY_CHECKLIST.md`:** Whenever DB, env, or infra actions are required (not `None — code-only deploy`), append them as `- [ ] **#<id>** — ...` items under **Pre-Deploy** / **Post-Deploy** in `docs/ops/DEPLOY_CHECKLIST.md` (when present in the repo) before committing — do NOT run live Staging/Production mutations prematurely on unmerged feature branches unless explicitly requested.
     - **Hard Rule:** If no staging/prod changes are needed, explicitly state `None — code-only deploy` rather than omitting the section.
 
 ## Subagent Registry & Model Routing
